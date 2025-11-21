@@ -84,6 +84,22 @@ server:
     security_group_id:                    # 安全组ID
 ```
 
+## 环境变量
+
+支持通过环境变量覆盖配置项：
+
+- `ADMIN_USERNAME`：管理员用户名
+- `ADMIN_PASSWORD`：管理员密码
+- `DATABASE_PATH`：数据库文件路径
+- `DOCKER_HOST`：Docker 连接地址
+- `FRPS_CONFIG_DIR`：FRPS 配置文件目录
+- `FRPS_DOCKER_CONFIG_DIR`：FRPS 配置文件在宿主机上的物理路径
+- `FRPS_SERVER_HOST`：FRPS 服务器地址
+- `ALIYUN_ACCESS_KEY_ID`：阿里云 AccessKeyId
+- `ALIYUN_ACCESS_KEY_SECRET`：阿里云 AccessKeySecret
+- `ALIYUN_REGION_ID`：阿里云地域ID
+- `ALIYUN_SECURITY_GROUP_ID`：阿里云安全组ID
+
 ### 运行
 
 #### 本地运行
@@ -121,43 +137,6 @@ docker run -d \
 
 默认用户名和密码在配置文件中设置（默认：admin/admin123）。
 
-## 开发
-
-### 代码生成
-
-使用 Wire 进行依赖注入，修改 `wire.go` 后运行：
-
-```bash
-go generate ./cmd/app
-```
-
-### 构建
-
-```bash
-go build -o bin/frps-manager ./cmd/app
-```
-
-### 测试
-
-```bash
-go test ./...
-```
-
-## 环境变量
-
-支持通过环境变量覆盖配置项：
-
-- `ADMIN_USERNAME`：管理员用户名
-- `ADMIN_PASSWORD`：管理员密码
-- `DATABASE_PATH`：数据库文件路径
-- `DOCKER_HOST`：Docker 连接地址
-- `FRPS_CONFIG_DIR`：FRPS 配置文件目录
-- `FRPS_DOCKER_CONFIG_DIR`：FRPS 配置文件在宿主机上的物理路径
-- `FRPS_SERVER_HOST`：FRPS 服务器地址
-- `ALIYUN_ACCESS_KEY_ID`：阿里云 AccessKeyId
-- `ALIYUN_ACCESS_KEY_SECRET`：阿里云 AccessKeySecret
-- `ALIYUN_REGION_ID`：阿里云地域ID
-- `ALIYUN_SECURITY_GROUP_ID`：阿里云安全组ID
 
 ## 注意事项
 
@@ -166,10 +145,19 @@ go test ./...
 3. 删除 FRPS 实例时会自动清理相关的阿里云安全组规则
 4. 配置文件存储在 `data/frps_configs` 目录
 5. 数据库文件存储在 `data/frps_manager.db`
+6. FRPS_DOCKER_CONFIG_DIR 是物理机地址 而 FRPS_CONFIG_DIR 是挂载这个物理机地址的docker 内部地址。
 
 ## 许可证
 
-[请添加许可证信息]
+本项目采用 [MIT 许可证](LICENSE) 开源。
+
+MIT 许可证是一个非常宽松的开源许可证，允许您：
+- ✅ 商业使用
+- ✅ 修改代码
+- ✅ 分发代码
+- ✅ 私人使用
+
+唯一的要求是保留原始的版权声明和许可证声明。
 
 ## 贡献
 
