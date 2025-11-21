@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>阿里云安全组管理</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+        .header {
+            background: #fff;
+            box-shadow: 0 2px 8px rgba(0,0,0,.1);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header h1 {
+            font-size: 18px;
+            margin: 0;
+        }
+        .header-actions { display: flex; gap: 8px; }
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 16px; }
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.08);
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .card-title { font-size: 16px; font-weight: 600; }
+        .card-body { padding: 16px; }
+        .row { display: flex; flex-wrap: wrap; gap: 12px; }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 180px;
+        }
+        label { font-size: 12px; color: #666; }
+        input, select, textarea {
+            height: 34px;
+            padding: 6px 10px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        textarea { height: 60px; resize: vertical; }
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-primary { background: #1890ff; color: #fff; }
+        .btn-default { background: #f0f0f0; color: #333; }
+        .btn-danger { background: #ff4d4f; color: #fff; }
+        .btn-link { background: transparent; color: #1890ff; padding: 0; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f0f0f0;
+            text-align: left;
+            font-size: 13px;
+        }
+        th { background: #fafafa; }
+        .toolbar { display: flex; gap: 8px; align-items: center; }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            border: 1px solid #d9d9d9;
+            color: #555;
+            background: #fafafa;
+        }
+        .toast-container {
+            position: fixed; right: 16px; top: 16px; display: flex; gap: 8px; flex-direction: column; z-index: 1000;
+        }
+        .toast {
+            background: #fff; border-left: 4px solid #1890ff; padding: 10px 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); border-radius: 6px;
+        }
+        .toast.success { border-left-color: #52c41a; }
+        .toast.error { border-left-color: #ff4d4f; }
+        .status { font-weight: 600; }
+        .muted { color: #999; }
+        .note { color: #999; font-size: 12px; }
+        .actions { white-space: nowrap; }
+        .spacer { flex: 1; }
+        @media (max-width: 640px) {
+            .row { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>阿里云安全组管理</h1>
+        <div class="header-actions">
+            <button class="btn btn-default" onclick="window.location.href='/dashboard'">返回控制台</button>
+            <button class="btn btn-default" onclick="loadRules()">刷新</button>
+        </div>
+    </div>
+    <div class="container">
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">安全组信息</div>
+            </div>
+            <div class="card-body">
+                <div id="sgMeta" class="row">
+                    <div class="badge" id="metaSgId">SecurityGroupId: -</div>
+                    <div class="badge" id="metaRegion">RegionId: -</div>
+                </div>
+                <div class="note" style="margin-top:8px">
+                    仅支持管理基础入/出方向规则；复杂规则请前往阿里云控制台处理。
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">添加规则</div>
+                <div class="toolbar">
+                    <button class="btn btn-primary" onclick="addRule()">添加</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="field">
+                        <label>方向</label>
+                        <select id="direction">
+                            <option value="ingress">入方向 (ingress)</option>
+                            <option value="egress">出方向 (egress)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>协议</label>
+                        <select id="ip_protocol">
+                            <option value="tcp">tcp</option>
+                            <option value="udp">udp</option>
+                            <option value="all">all</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>端口范围</label>
+                        <input id="port_range" placeholder="如 7000/7000 或 10000/20000">
+                    </div>
+                    <div class="field">
+                        <label>策略</label>
+                        <select id="policy">
+                            <option value="Accept">Accept</option>
+                            <option value="Drop">Drop</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>优先级</label>
+                        <input id="priority" placeholder="1-100，数字越小优先级越高">
+                    </div>
+                    <div class="field">
+                        <label>网卡类型</label>
+                        <select id="nic_type">
+                            <option value="internet">internet</option>
+                            <option value="intranet">intranet</option>
+                        </select>
+                    </div>
+                    <div class="field" id="field_cidr_v4">
+                        <label>IPv4 网段</label>
+                        <input id="cidr_v4" placeholder="如 0.0.0.0/0">
+                    </div>
+                    <div class="field" id="field_cidr_v6">
+                        <label>IPv6 网段</label>
+                        <input id="cidr_v6" placeholder="如 ::/0">
+                    </div>
+                    <div class="field" style="flex:1; min-width: 220px;">
+                        <label>描述</label>
+                        <input id="description" placeholder="规则说明（可选）">
+                    </div>
+                </div>
+                <div class="note" style="margin-top:8px">如未填网段，系统将使用后端配置中的默认网段。</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">规则列表</div>
+                <div class="toolbar">
+                    <span class="muted" id="rulesCount">- 条</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="loading" class="muted" style="padding:10px 0;">加载中...</div>
+                <div id="empty" class="muted" style="padding:10px 0; display:none;">暂无规则</div>
+                <table id="rulesTable" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th>方向</th>
+                            <th>协议</th>
+                            <th>端口范围</th>
+                            <th>策略</th>
+                            <th>优先级</th>
+                            <th>网卡类型</th>
+                            <th>IPv4 网段</th>
+                            <th>IPv6 网段</th>
+                            <th>描述</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rulesBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toast" style="display:none;"></div>
+
+    <script>
+        function showToast(msg, type='success', timeout=1800) {
+            const c = document.getElementById('toast');
+            c.style.display = 'flex';
+            const el = document.createElement('div');
+            el.className = `toast ${type}`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => {
+                if (el.parentElement) el.parentElement.removeChild(el);
+                if (!c.children.length) c.style.display = 'none';
+            }, timeout);
+        }
+
+        function getHeaders() {
+            const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+            const h = { 'Content-Type': 'application/json' };
+            if (token) h['Authorization'] = `Bearer ${token}`;
+            return h;
+        }
+
+        async function loadRules() {
+            const loading = document.getElementById('loading');
+            const empty = document.getElementById('empty');
+            const table = document.getElementById('rulesTable');
+            const body = document.getElementById('rulesBody');
+            const count = document.getElementById('rulesCount');
+            try {
+                loading.style.display = 'block';
+                empty.style.display = 'none';
+                table.style.display = 'none';
+                body.innerHTML = '';
+                const resp = await fetch('/api/aliyun/sg/rules', { headers: getHeaders() });
+                const data = await resp.json();
+                loading.style.display = 'none';
+                if ((data.code === 200 || data.code === 0) && data.data) {
+                    const { security_group_id, region_id, rules } = data.data || {};
+                    document.getElementById('metaSgId').textContent = 'SecurityGroupId: ' + (security_group_id || '-');
+                    document.getElementById('metaRegion').textContent = 'RegionId: ' + (region_id || '-');
+                    const list = rules || [];
+                    count.textContent = (list.length || 0) + ' 条';
+                    if (!list.length) {
+                        empty.style.display = 'block';
+                        return;
+                    }
+                    table.style.display = 'table';
+                    body.innerHTML = list.map((r, idx) => {
+                        const safe = (v) => (v === null || v === undefined || v === '') ? '-' : String(v);
+                        return `
+                            <tr>
+                                <td>${safe(r.direction)}</td>
+                                <td>${safe(r.ip_protocol)}</td>
+                                <td>${safe(r.port_range)}</td>
+                                <td>${safe(r.policy)}</td>
+                                <td>${safe(r.priority)}</td>
+                                <td>${safe(r.nic_type)}</td>
+                                <td>${safe(r.source_cidr_ip || r.dest_cidr_ip)}</td>
+                                <td>${safe(r.ipv6_source_cidr || r.ipv6_dest_cidr)}</td>
+                                <td>${safe(r.description)}</td>
+                                <td class="actions">
+                                    <button class="btn btn-danger btn-sm" onclick="deleteRule(${idx})">删除</button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                    // 缓存数据用于删除
+                    window.__SG_RULES__ = list;
+                } else {
+                    showToast(data.message || '加载失败', 'error');
+                }
+            } catch (e) {
+                loading.style.display = 'none';
+                showToast('网络错误：' + e.message, 'error');
+            }
+        }
+
+        function readForm() {
+            const direction = document.getElementById('direction').value;
+            const ip_protocol = document.getElementById('ip_protocol').value.trim();
+            const port_range = document.getElementById('port_range').value.trim();
+            const policy = document.getElementById('policy').value;
+            const priority = document.getElementById('priority').value.trim();
+            const nic_type = document.getElementById('nic_type').value;
+            const cidr_v4 = document.getElementById('cidr_v4').value.trim();
+            const cidr_v6 = document.getElementById('cidr_v6').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const body = {
+                direction,
+                ip_protocol,
+                port_range,
+                policy,
+                priority,
+                nic_type,
+                description
+            };
+            if (direction === 'ingress') {
+                if (cidr_v4) body.source_cidr_ip = cidr_v4;
+                if (cidr_v6) body.ipv6_source_cidr = cidr_v6;
+            } else {
+                if (cidr_v4) body.dest_cidr_ip = cidr_v4;
+                if (cidr_v6) body.ipv6_dest_cidr = cidr_v6;
+            }
+            return body;
+        }
+
+        async function addRule() {
+            const payload = readForm();
+            if (!payload.port_range) {
+                showToast('端口范围不能为空', 'error');
+                return;
+            }
+            try {
+                const resp = await fetch('/api/aliyun/sg/rules', {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify(payload)
+                });
+                const data = await resp.json();
+                if ((data.code === 200 || data.code === 0)) {
+                    showToast('添加成功', 'success');
+                    await loadRules();
+                } else {
+                    showToast(data.message || '添加失败', 'error');
+                }
+            } catch (e) {
+                showToast('网络错误：' + e.message, 'error');
+            }
+        }
+
+        async function deleteRule(index) {
+            const rules = window.__SG_RULES__ || [];
+            const r = rules[index];
+            if (!r) return;
+            // 构造与后端匹配的删除请求体
+            const direction = String(r.direction || '').toLowerCase() === 'egress' ? 'egress' : 'ingress';
+            const body = {
+                direction,
+                ip_protocol: r.ip_protocol,
+                port_range: r.port_range,
+                priority: r.priority,
+                nic_type: r.nic_type
+            };
+            if (direction === 'ingress') {
+                if (r.source_cidr_ip) body.source_cidr_ip = r.source_cidr_ip;
+                if (r.ipv6_source_cidr) body.ipv6_source_cidr = r.ipv6_source_cidr;
+            } else {
+                if (r.dest_cidr_ip) body.dest_cidr_ip = r.dest_cidr_ip;
+                if (r.ipv6_dest_cidr) body.ipv6_dest_cidr = r.ipv6_dest_cidr;
+            }
+            try {
+                const resp = await fetch('/api/aliyun/sg/rules', {
+                    method: 'DELETE',
+                    headers: getHeaders(),
+                    body: JSON.stringify(body)
+                });
+                const data = await resp.json();
+                if ((data.code === 200 || data.code === 0)) {
+                    showToast('删除成功', 'success');
+                    await loadRules();
+                } else {
+                    showToast(data.message || '删除失败', 'error');
+                }
+            } catch (e) {
+                showToast('网络错误：' + e.message, 'error');
+            }
+        }
+
+        // 初始加载
+        window.addEventListener('load', () => {
+            // 未登录则跳转登录
+            const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+            if (!token) {
+                location.href = '/login';
+                return;
+            }
+            loadRules();
+        });
+    </script>
+</body>
+</html>
+
+
+

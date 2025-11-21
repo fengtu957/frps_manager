@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frps-manager
+  labels:
+    app: frps-manager
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frps-manager
+  template:
+    metadata:
+      labels:
+        app: frps-manager
+    spec:
+      containers:
+      - name: frps-manager
+        image: frps_manager:latest  # 请替换为实际的镜像地址
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8888
+          name: http
+          protocol: TCP
+        env:
+        - name: CONFIG_PATH
+          value: "/app/configs"
+        - name: DATABASE_PATH
+          value: "/app/data/frps_manager.db"
+        - name: FRPS_CONFIG_DIR
+          value: "/app/data/frps_configs"
+        - name: ADMIN_USERNAME
+          value: "xxxxxxx"
+        - name: ADMIN_PASSWORD
+          value: "xxxxxxx"
+        - name: ALIYUN_ACCESS_KEY_ID
+          value: ""
+        - name: ALIYUN_ACCESS_KEY_SECRET
+          value: ""
+        - name: ALIYUN_REGION_ID
+          value: ""
+        - name: ALIYUN_SECURITY_GROUP_ID
+          value: ""
+        - name: FRPS_DOCKER_CONFIG_DIR
+          value: "/data/frps/frps_configs" #这个是真实的物理机地址、用于存储所有docker 的 frps.ini文件
+        volumeMounts:
+        - name: data
+          mountPath: /app/data
+        - name: docker-sock
+          mountPath: /var/run/docker.sock
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8888
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8888
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+      volumes:
+      - name: data
+        hostPath:
+          path: /data/frps
+          type: Directory
+      - name: docker-sock
+        hostPath:
+          path: /var/run/docker.sock
+          type: Socket
+    imagePullSecrets:
+    - name: ali-registry-secret
+
+

@@ -1,0 +1,33 @@
+server:
+  http:
+    addr: 0.0.0.0:8888
+    timeout: 10
+  
+  auth:
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:admin123}
+    session_timeout: 1800  # 会话过期时间（秒），默认30分钟
+  database:
+    sqlite_path: ${DATABASE_PATH:./data/frps_manager.db}  # SQLite数据库文件路径
+  docker:
+    host: ${DOCKER_HOST:unix:///var/run/docker.sock}  # Docker连接地址，Windows: npipe:////./pipe/docker_engine，Linux/Mac: unix:///var/run/docker.sock，远程: tcp://host:port
+    api_version: ""  # Docker API版本，留空则自动协商
+  frps:
+    image: snowdreamtech/frps:latest  # FRPS镜像名称
+    config_dir: ${FRPS_CONFIG_DIR:./data/frps_configs}                        # FRPS配置文件目录（容器内路径）
+    docker_config_dir: ${FRPS_DOCKER_CONFIG_DIR:}                             # FRPS配置文件在宿主机上的物理路径（用于Docker挂载，留空则使用config_dir）
+    client:
+      image: snowdreamtech/frpc:latest # FRPC客户端镜像名称
+    server_host: ${FRPS_SERVER_HOST}
+  aliyun:
+    access_key_id: ${ALIYUN_ACCESS_KEY_ID}             # 阿里云AccessKeyId
+    access_key_secret: ${ALIYUN_ACCESS_KEY_SECRET}         # 阿里云AccessKeySecret
+    region_id: ${ALIYUN_REGION_ID}                 # 地域ID，例如 cn-hangzhou
+    security_group_id: ${ALIYUN_SECURITY_GROUP_ID}         # 需要管理的安全组ID
+    default_nic_type: ${ALIYUN_DEFAULT_NIC_TYPE:internet}    # 默认网卡类型：internet/intranet
+    default_policy: ${ALIYUN_DEFAULT_POLICY:Accept}        # 默认策略：Accept/Drop
+    default_priority: ${ALIYUN_DEFAULT_PRIORITY:1}         # 默认优先级：1-100
+    default_source_cidr: ${ALIYUN_DEFAULT_SOURCE_CIDR:0.0.0.0/0} # 默认来源网段（入方向）
+    default_ip_protocol: ${ALIYUN_DEFAULT_IP_PROTOCOL:tcp}      # 默认协议：tcp/udp
+    default_description: ${ALIYUN_DEFAULT_DESCRIPTION:managed by frps-manager} # 规则默认描述
+

@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FRPS 管理平台 - 控制台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #1890ff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #40a9ff;
+        }
+
+        .btn-danger {
+            background: #ff4d4f;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ff7875;
+        }
+
+        .btn-default {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-default:hover {
+            background: #d9d9d9;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 24px auto;
+            padding: 0 24px;
+        }
+
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card-title {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .stat-card-value {
+            color: #333;
+            font-size: 32px;
+            font-weight: 600;
+        }
+
+        .stat-card.running .stat-card-value {
+            color: #52c41a;
+        }
+
+        .stat-card.stopped .stat-card-value {
+            color: #faad14;
+        }
+
+        .stat-card.error .stat-card-value {
+            color: #ff4d4f;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .table-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .table-header h2 {
+            color: #333;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px 24px;
+            text-align: left;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        th {
+            background: #fafafa;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        td {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        th.status-col,
+        td.status-col {
+            width: 120px;
+            text-align: center;
+        }
+
+        td.status-col .status-badge {
+            min-width: 72px;
+            text-align: center;
+        }
+
+        .status-running {
+            background: #f6ffed;
+            color: #52c41a;
+            border: 1px solid #b7eb8f;
+        }
+
+        .status-stopped {
+            background: #fffbe6;
+            color: #faad14;
+            border: 1px solid #ffe58f;
+        }
+
+        .status-error {
+            background: #fff1f0;
+            color: #ff4d4f;
+            border: 1px solid #ffccc7;
+        }
+
+        .status-not-found {
+            background: #f5f5f5;
+            color: #999;
+            border: 1px solid #d9d9d9;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .error-message {
+            background: #fff1f0;
+            color: #ff4d4f;
+            padding: 12px 16px;
+            border-radius: 4px;
+            margin: 16px 24px;
+            border: 1px solid #ffccc7;
+        }
+
+        /* 表格内操作按钮与布局优化 */
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+            line-height: 1.2;
+        }
+        td.actions {
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+        td.actions .btn {
+            vertical-align: middle;
+        }
+
+        /* Toast 提示 */
+        .toast-container {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            min-width: 200px;
+            max-width: 360px;
+            padding: 10px 14px;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            color: #333;
+            background: #fff;
+            border-left: 4px solid #1890ff;
+            font-size: 14px;
+        }
+        .toast.success {
+            border-left-color: #52c41a;
+        }
+        .toast.error {
+            border-left-color: #ff4d4f;
+        }
+        .toast .toast-close {
+            float: right;
+            border: none;
+            background: transparent;
+            color: #999;
+            cursor: pointer;
+            font-size: 16px;
+            line-height: 1;
+        }
+        .toast .toast-close:hover {
+            color: #333;
+        }
+
+        /* 删除确认弹窗 */
+        .confirm-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 1002;
+            align-items: center;
+            justify-content: center;
+        }
+        .confirm-modal-overlay.show {
+            display: flex;
+        }
+        .confirm-modal {
+            background: #fff;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 420px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .confirm-modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .confirm-modal-header h3 {
+            margin: 0;
+            font-size: 16px;
+            color: #333;
+            font-weight: 600;
+        }
+        .confirm-modal-body {
+            padding: 20px;
+            color: #333;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+        .confirm-modal-footer {
+            padding: 12px 20px;
+            border-top: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        /* 模态对话框样式 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            color: #333;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .form-group label .required {
+            color: #ff4d4f;
+            margin-left: 4px;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #1890ff;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-group .help-text {
+            margin-top: 4px;
+            color: #999;
+            font-size: 12px;
+        }
+
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        /* 进度显示样式 */
+        .progress-container {
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 4px;
+        }
+
+        /* 进度弹窗样式 */
+        .progress-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1001;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .progress-modal-overlay.show {
+            display: flex;
+        }
+
+        .progress-modal {
+            background: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .progress-modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .progress-modal-header h3 {
+            margin: 0;
+            color: #333;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .progress-modal-body {
+            padding: 24px;
+        }
+
+        .progress-modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .progress-step {
+            display: flex;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #e8e8e8;
+        }
+
+        .progress-step:last-child {
+            border-bottom: none;
+        }
+
+        .progress-step-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .progress-step-icon.pending {
+            background: #f0f0f0;
+            color: #999;
+        }
+
+        .progress-step-icon.processing {
+            background: #1890ff;
+            color: white;
+            animation: pulse 1.5s infinite;
+        }
+
+        .progress-step-icon.success {
+            background: #52c41a;
+            color: white;
+        }
+
+        .progress-step-icon.error {
+            background: #ff4d4f;
+            color: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        .progress-step-text {
+            flex: 1;
+            color: #333;
+            font-size: 14px;
+            word-break: break-word;
+            line-height: 1.5;
+        }
+
+        .progress-step-time {
+            color: #999;
+            font-size: 12px;
+        }
+
+        .code-section {
+            margin-bottom: 20px;
+        }
+
+        .code-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .code-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .code-section-header h4 {
+            margin: 0;
+            font-size: 14px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .code-block {
+            width: 100%;
+            min-height: 140px;
+            padding: 12px;
+            border-radius: 4px;
+            border: 1px solid #d9d9d9;
+            background: #f9f9f9;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 13px;
+            color: #333;
+            line-height: 1.5;
+            resize: vertical;
+        }
+
+        .code-block:focus {
+            outline: none;
+            border-color: #1890ff;
+            box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+        }
+
+        .code-block[readonly] {
+            cursor: text;
+        }
+
+        .config-meta {
+            margin-bottom: 16px;
+            color: #555;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .config-meta p {
+            margin-bottom: 4px;
+        }
+
+        .config-meta p:last-child {
+            margin-bottom: 0;
+        }
+
+        .config-meta .warning {
+            color: #faad14;
+        }
+
+        .config-meta .error {
+            color: #ff4d4f;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>FRPS 管理平台</h1>
+        <div class="header-actions">
+			<button class="btn btn-default" onclick="window.location.href='/aliyun/sg'">安全组管理</button>
+            <button class="btn btn-primary" onclick="showCreateModal()">创建实例</button>
+            <button class="btn btn-default" onclick="refreshData()">刷新</button>
+            <button class="btn btn-danger" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 统计卡片 -->
+        <div class="stats-cards">
+            <div class="stat-card">
+                <div class="stat-card-title">总数量</div>
+                <div class="stat-card-value" id="stat-total">-</div>
+            </div>
+            <div class="stat-card running">
+                <div class="stat-card-title">运行中</div>
+                <div class="stat-card-value" id="stat-running">-</div>
+            </div>
+            <div class="stat-card stopped">
+                <div class="stat-card-title">已停止</div>
+                <div class="stat-card-value" id="stat-stopped">-</div>
+            </div>
+            <div class="stat-card error">
+                <div class="stat-card-title">异常</div>
+                <div class="stat-card-value" id="stat-error">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-title">未找到</div>
+                <div class="stat-card-value" id="stat-not-found">-</div>
+            </div>
+        </div>
+
+        <!-- 实例列表 -->
+        <div class="table-container">
+            <div class="table-header">
+                <h2>FRPS 实例列表</h2>
+            </div>
+            <div id="error-message" style="display: none;"></div>
+            <div id="loading" class="loading">加载中...</div>
+            <div id="empty" class="empty" style="display: none;">暂无数据</div>
+            <table id="instances-table" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>名称</th>
+                        <th>Docker名称</th>
+                        <th>监听端口</th>
+                        <th>访问端口</th>
+                        <th class="status-col">状态</th>
+                        <th>创建时间</th>
+                        <th>备注</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="instances-tbody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Toast 容器 -->
+    <div class="toast-container" id="toastContainer" style="display:none;"></div>
+
+    <!-- 确认弹窗 -->
+    <div class="confirm-modal-overlay" id="confirmModal">
+        <div class="confirm-modal">
+            <div class="confirm-modal-header">
+                <h3>确认删除</h3>
+            </div>
+            <div class="confirm-modal-body" id="confirmMessage">确定要执行该操作吗？</div>
+            <div class="confirm-modal-footer">
+                <button class="btn btn-default btn-sm" id="confirmCancelBtn">取消</button>
+                <button class="btn btn-danger btn-sm" id="confirmOkBtn">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 创建实例模态对话框 -->
+    <div class="modal-overlay" id="createModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>创建 FRPS 实例</h3>
+                <button class="modal-close" onclick="closeCreateModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="createForm">
+                    <div class="form-group">
+                        <label>服务名称 <span class="required">*</span></label>
+                        <input type="text" id="form-name" name="name" required placeholder="例如: my-frps-instance">
+                        <div class="help-text">唯一标识，用于区分不同的实例</div>
+                    </div>
+                    <div class="form-group">
+                        <label>监听端口 <span class="required">*</span></label>
+                        <input type="number" id="form-host-port" name="host_port" required min="1" max="65535" placeholder="7000">
+                        <div class="help-text">FRPS 监听端口，范围: 1-65535</div>
+                    </div>
+                    <div class="form-group">
+                        <label>Token <span class="required">*</span></label>
+                        <input type="text" id="form-token" name="token" required placeholder="输入FRPS token">
+                        <div class="help-text">FRPS 认证密钥，客户端连接时需要相同的 token</div>
+                    </div>
+                    <div class="form-group">
+                        <label>Dashboard 端口</label>
+                        <input type="number" id="form-dashboard-port" name="dashboard_port" min="0" max="65535" placeholder="7500 (0表示不启用)">
+                        <div class="help-text">Dashboard 管理端口，0 表示不启用</div>
+                    </div>
+                    <div class="form-group">
+                        <label>Dashboard 密码</label>
+                        <input type="password" id="form-dashboard-password" name="dashboard_password" placeholder="留空则使用默认密码 admin">
+                        <div class="help-text">Dashboard 登录密码，留空则使用默认密码</div>
+                    </div>
+                    <div class="form-group">
+                        <label>访问端口（代理端口）</label>
+                        <input type="number" id="form-proxy-port" name="proxy_port" min="1" max="65535" placeholder="例如: 8080">
+                        <div class="help-text">代理端口，由 frpc 决定，此处仅用于记录，方便使用</div>
+                    </div>
+                    <div class="form-group">
+                        <label>备注</label>
+                        <textarea id="form-remark" name="remark" placeholder="可选，用于描述此实例的用途"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-default" onclick="closeCreateModal()">取消</button>
+                <button class="btn btn-primary" id="createBtn" onclick="createInstance()">创建</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 进度弹窗 -->
+    <div class="progress-modal-overlay" id="progressModal">
+        <div class="progress-modal">
+            <div class="progress-modal-header">
+                <h3>创建 FRPS 实例</h3>
+            </div>
+            <div class="progress-modal-body">
+                <div class="progress-container" id="progressContainer">
+                    <div class="progress-step" id="step-validate">
+                        <div class="progress-step-icon pending">1</div>
+                        <div class="progress-step-text">验证参数</div>
+                        <div class="progress-step-time" id="step-validate-time"></div>
+                    </div>
+                    <div class="progress-step" id="step-db">
+                        <div class="progress-step-icon pending">2</div>
+                        <div class="progress-step-text">创建数据库记录</div>
+                        <div class="progress-step-time" id="step-db-time"></div>
+                    </div>
+                    <div class="progress-step" id="step-docker">
+                        <div class="progress-step-icon pending">3</div>
+                        <div class="progress-step-text">创建 Docker 容器</div>
+                        <div class="progress-step-time" id="step-docker-time"></div>
+                    </div>
+                    <div class="progress-step" id="step-complete">
+                        <div class="progress-step-icon pending">4</div>
+                        <div class="progress-step-text">完成</div>
+                        <div class="progress-step-time" id="step-complete-time"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="progress-modal-footer">
+                <button class="btn btn-primary" id="progressConfirmBtn" onclick="onProgressConfirm()" disabled>确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 客户端配置弹窗 -->
+    <div class="modal-overlay" id="clientConfigModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="clientConfigTitle">客户端配置</h3>
+                <button class="modal-close" onclick="closeClientConfigModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="clientConfigLoading" class="loading" style="padding: 32px 0;">加载中...</div>
+                <div id="clientConfigContent" style="display: none;">
+                    <div class="config-meta" id="clientConfigMeta"></div>
+                    <div class="code-section">
+                        <div class="code-section-header">
+                            <h4>frpc.ini</h4>
+                            <button type="button" class="btn btn-default btn-sm" onclick="copyClientConfig()">复制配置</button>
+                        </div>
+                        <textarea id="clientConfigText" class="code-block" readonly></textarea>
+                    </div>
+                    <div class="code-section">
+                        <div class="code-section-header">
+                            <h4>Docker 运行命令</h4>
+                            <button type="button" class="btn btn-default btn-sm" onclick="copyClientDockerCommand()">复制命令</button>
+                        </div>
+                        <textarea id="clientDockerCommand" class="code-block" readonly></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-default" onclick="closeClientConfigModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取token
+        function getToken() {
+            const cookies = document.cookie.split(';');
+            for (let cookie of cookies) {
+                const [name, value] = cookie.trim().split('=');
+                if (name === 'token') {
+                    return value;
+                }
+            }
+            // 尝试从localStorage获取
+            return localStorage.getItem('token');
+        }
+
+        // 设置请求头
+        function getHeaders() {
+            const token = getToken();
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': token ? `Bearer ${token}` : ''
+            };
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) {
+                return '';
+            }
+            return String(str).replace(/[&<>"']/g, (match) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;',
+            })[match]);
+        }
+
+        // 加载统计数据
+        async function loadStatistics() {
+            try {
+                const response = await fetch('/api/frps/statistics', {
+                    headers: getHeaders()
+                });
+                const result = await response.json();
+                
+                if ((result.code === 200 || result.code === 0) && result.data) {
+                    document.getElementById('stat-total').textContent = result.data.total || 0;
+                    document.getElementById('stat-running').textContent = result.data.running || 0;
+                    document.getElementById('stat-stopped').textContent = result.data.stopped || 0;
+                    document.getElementById('stat-error').textContent = result.data.error || 0;
+                    document.getElementById('stat-not-found').textContent = result.data.not_found || 0;
+                }
+            } catch (error) {
+                console.error('加载统计数据失败:', error);
+            }
+        }
+
+        // 加载实例列表
+        async function loadInstances() {
+            const loadingEl = document.getElementById('loading');
+            const tableEl = document.getElementById('instances-table');
+            const tbodyEl = document.getElementById('instances-tbody');
+            const emptyEl = document.getElementById('empty');
+            const errorEl = document.getElementById('error-message');
+
+            try {
+                loadingEl.style.display = 'block';
+                tableEl.style.display = 'none';
+                emptyEl.style.display = 'none';
+                errorEl.style.display = 'none';
+
+                const response = await fetch('/api/frps', {
+                    headers: getHeaders()
+                });
+                const result = await response.json();
+                
+                loadingEl.style.display = 'none';
+
+                if ((result.code === 200 || result.code === 0) && result.data) {
+                    const instances = result.data;
+                    
+                    if (instances.length === 0) {
+                        emptyEl.style.display = 'block';
+                    } else {
+                        tableEl.style.display = 'table';
+                        tbodyEl.innerHTML = instances.map(instance => {
+                            const statusKey = instance.status || 'unknown';
+                            const statusClass = `status-${statusKey}`;
+                            const statusText = {
+                                'running': '运行中',
+                                'stopped': '已停止',
+                                'error': '异常',
+                                'not_found': '未找到',
+                                'created': '已创建',
+                                'restarting': '重启中'
+                            }[statusKey] || statusKey || '未知';
+
+                            const safeName = (instance.name || '')
+                                .replace(/\\/g, '\\\\')
+                                .replace(/'/g, '\\\'');
+
+                            const actions = [];
+                            if (['running', 'restarting'].includes(statusKey)) {
+                                actions.push(`<button class="btn btn-default btn-sm" onclick="pauseInstance(${instance.id}, '${safeName}', this)">暂停</button>`);
+                            } else if (['stopped', 'error', 'created'].includes(statusKey)) {
+                                actions.push(`<button class="btn btn-primary btn-sm" onclick="resumeInstance(${instance.id}, '${safeName}', this)">恢复</button>`);
+                            }
+                            actions.push(`<button class="btn btn-default btn-sm" onclick="showClientConfig(${instance.id}, '${safeName}')">客户端配置</button>`);
+                            actions.push(`<button class="btn btn-danger btn-sm" onclick="deleteInstance(${instance.id}, '${safeName}')">删除</button>`);
+
+                            return `
+                                <tr>
+                                    <td>${instance.id}</td>
+                                    <td>${instance.name || '-'}</td>
+                                    <td>${instance.docker_name || '-'}</td>
+                                    <td>${instance.host_port || '-'}</td>
+                                    <td>${instance.proxy_port || '-'}</td>
+                                    <td class="status-col"><span class="status-badge ${statusClass}">${statusText}</span></td>
+                                    <td>${instance.created_at || '-'}</td>
+                                    <td>${instance.remark || '-'}</td>
+                                    <td class="actions">
+                                        ${actions.join(' ')}
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('');
+                    }
+                } else {
+                    errorEl.textContent = result.message || '加载失败';
+                    errorEl.style.display = 'block';
+                }
+            } catch (error) {
+                loadingEl.style.display = 'none';
+                errorEl.textContent = '网络错误: ' + error.message;
+                errorEl.style.display = 'block';
+                console.error('加载实例列表失败:', error);
+            }
+        }
+
+        // 刷新数据
+        function refreshData() {
+            loadStatistics();
+            loadInstances();
+        }
+
+        // 退出登录
+        function logout() {
+            fetch('/api/auth/logout', {
+                method: 'POST',
+                headers: getHeaders()
+            }).then(() => {
+                localStorage.removeItem('token');
+                sessionStorage.removeItem('token');
+                document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                window.location.href = '/login';
+            });
+        }
+
+        const stepOrder = ['validate', 'db', 'docker', 'complete'];
+        const stepDefaultText = {
+            validate: '验证参数',
+            db: '创建数据库记录',
+            docker: '创建 Docker 容器',
+            complete: '完成'
+        };
+        let progressFinalStatus = null; // 'success' | 'error' | null
+        let clientConfigData = null;
+
+        function enableProgressConfirm() {
+            document.getElementById('progressConfirmBtn').disabled = false;
+        }
+
+        function onProgressConfirm() {
+            closeProgressModal();
+            if (progressFinalStatus === 'success') {
+                // 重置状态
+                progressFinalStatus = null;
+                document.getElementById('progressConfirmBtn').disabled = true;
+            }
+        }
+
+        // 显示进度弹窗
+        function showProgressModal() {
+            document.getElementById('progressModal').classList.add('show');
+            resetProgress();
+        }
+
+        // 关闭进度弹窗
+        function closeProgressModal() {
+            document.getElementById('progressModal').classList.remove('show');
+            resetProgress();
+        }
+
+        // 显示创建模态对话框
+        function showCreateModal() {
+            document.getElementById('createModal').classList.add('show');
+            document.getElementById('createForm').reset();
+        }
+
+        // 关闭创建模态对话框
+        function closeCreateModal() {
+            document.getElementById('createModal').classList.remove('show');
+            document.getElementById('createForm').reset();
+        }
+
+        // 重置进度显示
+        function resetProgress() {
+            stepOrder.forEach((step, index) => {
+                const stepEl = document.getElementById(`step-${step}`);
+                const iconEl = stepEl.querySelector('.progress-step-icon');
+                const timeEl = document.getElementById(`step-${step}-time`);
+                iconEl.className = 'progress-step-icon pending';
+                iconEl.textContent = index + 1;
+                timeEl.textContent = '';
+                stepEl.querySelector('.progress-step-text').textContent = stepDefaultText[step];
+            });
+            progressFinalStatus = null;
+            document.getElementById('progressConfirmBtn').disabled = true;
+        }
+
+        function resetStepsAfter(step) {
+            const startIndex = stepOrder.indexOf(step) + 1;
+            if (startIndex <= 0) return;
+            for (let i = startIndex; i < stepOrder.length; i++) {
+                const s = stepOrder[i];
+                const stepEl = document.getElementById(`step-${s}`);
+                const iconEl = stepEl.querySelector('.progress-step-icon');
+                const timeEl = document.getElementById(`step-${s}-time`);
+                iconEl.className = 'progress-step-icon pending';
+                iconEl.textContent = i + 1;
+                stepEl.querySelector('.progress-step-text').textContent = stepDefaultText[s];
+                timeEl.textContent = '';
+            }
+        }
+
+        async function showClientConfig(id, name) {
+            if (!id) return;
+            const modal = document.getElementById('clientConfigModal');
+            const loadingEl = document.getElementById('clientConfigLoading');
+            const contentEl = document.getElementById('clientConfigContent');
+            const titleEl = document.getElementById('clientConfigTitle');
+            const metaEl = document.getElementById('clientConfigMeta');
+            const configEl = document.getElementById('clientConfigText');
+            const commandEl = document.getElementById('clientDockerCommand');
+
+            titleEl.textContent = `客户端配置 - ${name || id}`;
+            metaEl.innerHTML = '';
+            configEl.value = '';
+            commandEl.value = '';
+            clientConfigData = null;
+
+            modal.classList.add('show');
+            loadingEl.style.display = 'block';
+            contentEl.style.display = 'none';
+
+            try {
+                const response = await fetch(`/api/frps/${id}/client-config`, {
+                    headers: getHeaders()
+                });
+                const result = await response.json();
+
+                if (!isApiSuccess(response, result) || !result.data) {
+                    const message = (result && result.message) ? result.message : `获取客户端配置失败 (HTTP ${response.status})`;
+                    throw new Error(message);
+                }
+
+                const data = result.data;
+                clientConfigData = data;
+
+                configEl.value = data.config_text || '';
+                commandEl.value = data.docker_command || '';
+
+                const metaLines = [];
+                if (data.config_filename) {
+                    metaLines.push(`<p>配置文件建议保存为：${escapeHtml(data.config_filename)}</p>`);
+                }
+                if (data.docker_container) {
+                    metaLines.push(`<p>建议容器名称：${escapeHtml(data.docker_container)}</p>`);
+                }
+                if (data.client_image) {
+                    const suffix = data.client_image_exists ? '（已在本机找到）' : '（未在本机找到，首次使用前将自动拉取）';
+                    metaLines.push(`<p>客户端镜像：${escapeHtml(data.client_image)}${suffix}</p>`);
+                } else {
+                    metaLines.push('<p class="warning">未在配置中找到客户端镜像，请在服务端配置文件中补充。</p>');
+                }
+                metaEl.innerHTML = metaLines.join('');
+
+                loadingEl.style.display = 'none';
+                contentEl.style.display = 'block';
+            } catch (error) {
+                showToast(error.message || '获取客户端配置失败', 'error');
+                closeClientConfigModal();
+                console.error('获取客户端配置失败:', error);
+            }
+        }
+
+        function closeClientConfigModal() {
+            const modal = document.getElementById('clientConfigModal');
+            const loadingEl = document.getElementById('clientConfigLoading');
+            const contentEl = document.getElementById('clientConfigContent');
+            const metaEl = document.getElementById('clientConfigMeta');
+            const configEl = document.getElementById('clientConfigText');
+            const commandEl = document.getElementById('clientDockerCommand');
+
+            if (!modal) return;
+
+            modal.classList.remove('show');
+            loadingEl.style.display = 'none';
+            contentEl.style.display = 'none';
+            metaEl.innerHTML = '';
+            configEl.value = '';
+            commandEl.value = '';
+            clientConfigData = null;
+        }
+
+        async function copyTextFromElement(elementId, successMessage) {
+            const element = document.getElementById(elementId);
+            if (!element) {
+                showToast('未找到可复制的内容', 'error');
+                return;
+            }
+            const text = (element.value || element.textContent || '').trim();
+            if (!text) {
+                showToast('暂无内容可复制', 'error');
+                return;
+            }
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    const temp = document.createElement('textarea');
+                    temp.value = text;
+                    temp.setAttribute('readonly', '');
+                    temp.style.position = 'fixed';
+                    temp.style.left = '-9999px';
+                    document.body.appendChild(temp);
+                    temp.focus();
+                    temp.select();
+                    const successful = document.execCommand('copy');
+                    document.body.removeChild(temp);
+                    if (!successful) {
+                        throw new Error('浏览器不支持复制命令');
+                    }
+                }
+                showToast(successMessage || '复制成功', 'success');
+            } catch (err) {
+                showToast('复制失败：' + err.message, 'error');
+            }
+        }
+
+        function copyClientConfig() {
+            copyTextFromElement('clientConfigText', '客户端配置已复制');
+        }
+
+        function copyClientDockerCommand() {
+            copyTextFromElement('clientDockerCommand', 'Docker 命令已复制');
+        }
+
+        // 更新进度步骤
+        function updateProgressStep(step, status, message) {
+            const stepEl = document.getElementById(`step-${step}`);
+            const iconEl = stepEl.querySelector('.progress-step-icon');
+            const timeEl = document.getElementById(`step-${step}-time`);
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString();
+
+            iconEl.className = `progress-step-icon ${status}`;
+            if (status === 'success') {
+                iconEl.textContent = '✓';
+            } else if (status === 'error') {
+                iconEl.textContent = '✗';
+                resetStepsAfter(step);
+            }
+            if (status !== 'error' && status !== 'success') {
+                iconEl.textContent = stepOrder.indexOf(step) + 1;
+            }
+            timeEl.textContent = timeStr;
+            
+            if (message) {
+                const textEl = stepEl.querySelector('.progress-step-text');
+                textEl.textContent = message;
+            }
+        }
+
+        // 创建实例
+        async function createInstance() {
+            const form = document.getElementById('createForm');
+            const createBtn = document.getElementById('createBtn');
+            const progressContainer = document.getElementById('progressContainer');
+            const hostPortInput = document.getElementById('form-host-port');
+            const proxyPortInput = document.getElementById('form-proxy-port');
+
+            hostPortInput.setCustomValidity('');
+            proxyPortInput.setCustomValidity('');
+
+            // 验证表单
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            // 收集表单数据
+            const formData = {
+                name: document.getElementById('form-name').value.trim(),
+                host_port: parseInt(document.getElementById('form-host-port').value),
+                token: document.getElementById('form-token').value.trim(),
+                dashboard_port: parseInt(document.getElementById('form-dashboard-port').value) || 0,
+                dashboard_password: document.getElementById('form-dashboard-password').value.trim(),
+                proxy_port: parseInt(document.getElementById('form-proxy-port').value) || 0,
+                remark: document.getElementById('form-remark').value.trim()
+            };
+
+            if (formData.proxy_port && formData.proxy_port === formData.host_port) {
+                proxyPortInput.setCustomValidity('访问端口不能与监听端口相同');
+                proxyPortInput.reportValidity();
+                return;
+            }
+
+            // 验证必填字段
+            if (!formData.name || !formData.host_port || !formData.token) {
+                // 显示进度弹窗并显示错误
+                closeCreateModal();
+                showProgressModal();
+                updateProgressStep('validate', 'error', '请填写所有必填字段');
+                progressFinalStatus = 'error';
+                enableProgressConfirm();
+                return;
+            }
+
+            // 禁用创建按钮
+            createBtn.disabled = true;
+            createBtn.textContent = '创建中...';
+
+            // 关闭创建表单，显示进度弹窗
+            closeCreateModal();
+            showProgressModal();
+
+            try {
+                // 步骤1: 验证参数
+                updateProgressStep('validate', 'processing', '验证参数...');
+                await new Promise(resolve => setTimeout(resolve, 300));
+
+                // 步骤2: 创建数据库记录
+                updateProgressStep('validate', 'success', '参数验证通过');
+                updateProgressStep('db', 'processing', '创建数据库记录...');
+                await new Promise(resolve => setTimeout(resolve, 300));
+
+                // 步骤3: 创建Docker容器
+                updateProgressStep('db', 'success', '数据库记录创建成功');
+                updateProgressStep('docker', 'processing', '创建 Docker 容器...');
+
+                // 发送创建请求
+                const response = await fetch('/api/frps', {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if ((result.code === 200 || result.code === 0) && result.data) {
+                    // 成功
+                    updateProgressStep('docker', 'success', 'Docker 容器创建成功');
+                    updateProgressStep('complete', 'success', '实例创建完成');
+                    progressFinalStatus = 'success';
+                    enableProgressConfirm();
+                } else {
+                    // 失败 - 显示具体错误信息
+                    const errorMessage = result.message || '创建失败，请检查参数';
+                    
+                    // 根据错误类型判断在哪个步骤显示错误
+                    // 参数验证错误（端口冲突、名称重复等）在验证步骤显示
+                    if (result.code === 400 || 
+                        errorMessage.includes('端口') || 
+                        errorMessage.includes('已存在') || 
+                        errorMessage.includes('不能为空') ||
+                        errorMessage.includes('服务名称') ||
+                        errorMessage.includes('容器名称') ||
+                        errorMessage.includes('监听端口') ||
+                        errorMessage.includes('代理端口') ||
+                        errorMessage.includes('Dashboard端口') ||
+                        errorMessage.includes('Token')) {
+                        updateProgressStep('validate', 'error', errorMessage);
+                    } else if (errorMessage.includes('数据库') || errorMessage.includes('数据库记录')) {
+                        updateProgressStep('db', 'error', errorMessage);
+                    } else {
+                        updateProgressStep('docker', 'error', errorMessage);
+                    }
+                    progressFinalStatus = 'error';
+                    enableProgressConfirm();
+                }
+            } catch (error) {
+                // 网络错误
+                const errorMessage = '网络错误: ' + error.message;
+                updateProgressStep('docker', 'error', errorMessage);
+                progressFinalStatus = 'error';
+                enableProgressConfirm();
+                console.error('创建实例失败:', error);
+            }
+        }
+
+        // 删除实例（自定义确认弹窗）
+        async function deleteInstance(id, name) {
+            if (!id) return;
+            const confirmed = await showConfirm(`确定要删除实例【${name || id}】吗？此操作将强制删除对应 Docker 容器并清除数据库记录，不可恢复！`);
+            if (!confirmed) return;
+            try {
+                const resp = await fetch(`/api/frps/${id}`, {
+                    method: 'DELETE',
+                    headers: getHeaders()
+                });
+                const result = await resp.json();
+                if (result.code === 200 || result.code === 0) {
+                    showToast('删除成功', 'success');
+                    refreshData();
+                } else {
+                    showToast(result.message || '删除失败', 'error');
+                }
+            } catch (e) {
+                showToast('网络错误：' + e.message, 'error');
+                console.error('删除实例失败:', e);
+            }
+        }
+
+        function isApiSuccess(response, result) {
+            if (result && typeof result.code !== 'undefined') {
+                return result.code === 200 || result.code === 0;
+            }
+            return response.ok;
+        }
+
+        async function handleInstanceAction(options) {
+            const {
+                id,
+                name,
+                button,
+                endpoint,
+                method = 'POST',
+                confirmMessage,
+                successMessage,
+                loadingText
+            } = options;
+            if (!id || !endpoint) return;
+
+            if (confirmMessage) {
+                const confirmed = await showConfirm(confirmMessage);
+                if (!confirmed) {
+                    return;
+                }
+            }
+
+            let originalText = '';
+            if (button) {
+                originalText = button.textContent;
+                button.disabled = true;
+                if (loadingText) {
+                    button.textContent = loadingText;
+                }
+            }
+
+            try {
+                const response = await fetch(endpoint, {
+                    method,
+                    headers: getHeaders()
+                });
+                let result = null;
+                try {
+                    result = await response.clone().json();
+                } catch (_) {
+                    // ignore parse error for empty body
+                }
+
+                if (isApiSuccess(response, result)) {
+                    showToast(successMessage || '操作成功', 'success');
+                    refreshData();
+                } else {
+                    const message = result && result.message ? result.message : `操作失败 (HTTP ${response.status})`;
+                    showToast(message, 'error');
+                }
+            } catch (e) {
+                showToast('网络错误：' + e.message, 'error');
+                console.error('实例操作失败:', e);
+            } finally {
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = originalText;
+                }
+            }
+        }
+
+        function pauseInstance(id, name, button) {
+            handleInstanceAction({
+                id,
+                name,
+                button,
+                endpoint: `/api/frps/${id}/pause`,
+                confirmMessage: `确定要暂停实例【${name || id}】吗？暂停将停止对应 Docker 容器。`,
+                successMessage: '暂停成功',
+                loadingText: '暂停中...'
+            });
+        }
+
+        function resumeInstance(id, name, button) {
+            handleInstanceAction({
+                id,
+                name,
+                button,
+                endpoint: `/api/frps/${id}/resume`,
+                successMessage: '恢复成功',
+                loadingText: '恢复中...'
+            });
+        }
+
+        // 轻量 Toast 提示
+        function showToast(message, type = 'success', duration = 1800) {
+            const container = document.getElementById('toastContainer');
+            container.style.display = 'flex';
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <button class="toast-close" onclick="this.parentElement.remove();if(!document.getElementById('toastContainer').children.length){document.getElementById('toastContainer').style.display='none';}">&times;</button>
+                <div>${message}</div>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                if (toast && toast.parentElement) {
+                    toast.parentElement.removeChild(toast);
+                    if (!container.children.length) container.style.display = 'none';
+                }
+            }, Math.max(800, duration));
+        }
+
+        // 自定义确认弹窗（返回 Promise<boolean>）
+        function showConfirm(message) {
+            return new Promise((resolve) => {
+                const overlay = document.getElementById('confirmModal');
+                const msgEl = document.getElementById('confirmMessage');
+                const btnOk = document.getElementById('confirmOkBtn');
+                const btnCancel = document.getElementById('confirmCancelBtn');
+                msgEl.textContent = message || '确定要执行该操作吗？';
+                overlay.classList.add('show');
+
+                const cleanup = () => {
+                    overlay.classList.remove('show');
+                    btnOk.removeEventListener('click', onOk);
+                    btnCancel.removeEventListener('click', onCancel);
+                };
+                const onOk = () => { cleanup(); resolve(true); };
+                const onCancel = () => { cleanup(); resolve(false); };
+                btnOk.addEventListener('click', onOk);
+                btnCancel.addEventListener('click', onCancel);
+
+                // 点击遮罩关闭（视为取消）
+                const onOverlayClick = (e) => {
+                    if (e.target === overlay) {
+                        overlay.removeEventListener('click', onOverlayClick);
+                        cleanup();
+                        resolve(false);
+                    }
+                };
+                overlay.addEventListener('click', onOverlayClick);
+            });
+        }
+
+        // 点击模态对话框外部关闭
+        document.addEventListener('click', (e) => {
+            const modal = document.getElementById('createModal');
+            if (e.target === modal) {
+                closeCreateModal();
+            }
+            const clientModal = document.getElementById('clientConfigModal');
+            if (e.target === clientModal) {
+                closeClientConfigModal();
+            }
+        });
+
+        // 页面加载时初始化
+        window.addEventListener('load', () => {
+            // 检查是否已登录
+            if (!getToken()) {
+                window.location.href = '/login';
+                return;
+            }
+            
+            refreshData();
+            // 每15秒自动刷新
+            setInterval(refreshData, 15000);
+        });
+    </script>
+</body>
+</html>
+

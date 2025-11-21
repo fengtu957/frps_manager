@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FRPS 管理平台 - 登录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .login-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .login-header h1 {
+            color: #333;
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .login-header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .error-message {
+            color: #e74c3c;
+            font-size: 13px;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .login-button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        .login-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .login-button:active {
+            transform: translateY(0);
+        }
+
+        .login-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #ffffff;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-header">
+            <h1>FRPS 管理平台</h1>
+            <p>请输入您的账号密码登录</p>
+        </div>
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="username">用户名</label>
+                <input 
+                    type="text" 
+                    id="username" 
+                    name="username" 
+                    placeholder="请输入用户名"
+                    required
+                    autocomplete="username"
+                >
+                <div class="error-message" id="usernameError"></div>
+            </div>
+            <div class="form-group">
+                <label for="password">密码</label>
+                <input 
+                    type="password" 
+                    id="password" 
+                    name="password" 
+                    placeholder="请输入密码"
+                    required
+                    autocomplete="current-password"
+                >
+                <div class="error-message" id="passwordError"></div>
+            </div>
+            <div class="error-message" id="formError"></div>
+            <button type="submit" class="login-button" id="loginButton">
+                <span id="buttonText">登录</span>
+            </button>
+        </form>
+    </div>
+    <script>
+        // 登录逻辑
+        (function() {
+            'use strict';
+
+            // API基础URL
+            const API_BASE = '/api';
+            
+            // 获取DOM元素
+            const loginForm = document.getElementById('loginForm');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            const loginButton = document.getElementById('loginButton');
+            const buttonText = document.getElementById('buttonText');
+            const formError = document.getElementById('formError');
+            const usernameError = document.getElementById('usernameError');
+            const passwordError = document.getElementById('passwordError');
+
+            // 工具函数：显示错误信息
+            function showError(element, message) {
+                element.textContent = message;
+                element.classList.add('show');
+            }
+
+            // 工具函数：隐藏错误信息
+            function hideError(element) {
+                element.textContent = '';
+                element.classList.remove('show');
+            }
+
+            // 工具函数：隐藏所有错误
+            function hideAllErrors() {
+                hideError(formError);
+                hideError(usernameError);
+                hideError(passwordError);
+            }
+
+            // 工具函数：设置加载状态
+            function setLoading(loading) {
+                if (loading) {
+                    loginButton.disabled = true;
+                    buttonText.innerHTML = '<span class="loading"></span>登录中...';
+                } else {
+                    loginButton.disabled = false;
+                    buttonText.textContent = '登录';
+                }
+            }
+
+            // 工具函数：存储token
+            function saveToken(token) {
+                // 存储到localStorage
+                localStorage.setItem('token', token);
+                // 也可以存储到sessionStorage
+                sessionStorage.setItem('token', token);
+            }
+
+            // 工具函数：检查是否已登录
+            function checkLogin() {
+                const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+                if (token) {
+                    // 如果已有token，跳转到dashboard
+                    window.location.href = '/dashboard';
+                }
+            }
+
+            // 登录请求
+            async function login(username, password) {
+                try {
+                    const response = await fetch(`${API_BASE}/auth/login`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            username: username,
+                            password: password
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    // 检查登录成功：code为200（成功）且有data
+                    if ((data.code === 200 || data.code === 0) && data.data) {
+                        // 登录成功
+                        saveToken(data.data.token);
+                        // 跳转到dashboard
+                        window.location.href = '/dashboard';
+                    } else {
+                        // 登录失败
+                        showError(formError, data.message || '登录失败，请检查用户名和密码');
+                    }
+                } catch (error) {
+                    console.error('登录错误:', error);
+                    showError(formError, '网络错误，请稍后重试');
+                } finally {
+                    setLoading(false);
+                }
+            }
+
+            // 表单验证
+            function validateForm() {
+                hideAllErrors();
+                
+                const username = usernameInput.value.trim();
+                const password = passwordInput.value.trim();
+                let isValid = true;
+
+                if (!username) {
+                    showError(usernameError, '请输入用户名');
+                    isValid = false;
+                }
+
+                if (!password) {
+                    showError(passwordError, '请输入密码');
+                    isValid = false;
+                }
+
+                return isValid;
+            }
+
+            // 表单提交处理
+            loginForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                hideAllErrors();
+
+                if (!validateForm()) {
+                    return;
+                }
+
+                const username = usernameInput.value.trim();
+                const password = passwordInput.value.trim();
+
+                setLoading(true);
+                await login(username, password);
+            });
+
+            // 页面加载时检查登录状态
+            checkLogin();
+
+            // 输入框聚焦时清除错误
+            usernameInput.addEventListener('focus', function() {
+                hideError(usernameError);
+                hideError(formError);
+            });
+
+            passwordInput.addEventListener('focus', function() {
+                hideError(passwordError);
+                hideError(formError);
+            });
+
+            // Enter键快速登录
+            usernameInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    passwordInput.focus();
+                }
+            });
+
+            passwordInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    loginForm.dispatchEvent(new Event('submit'));
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
+
