@@ -1,4 +1,4 @@
-# FRPS Manager
+# FRPS Manager - 完全由AI工具生成
 
 通过网页形式管理多个 FRPS Docker 容器的方案。每个 FRPS 实例对应一个 Docker 容器，同时自动处理对应的阿里云安全组规则。
 
