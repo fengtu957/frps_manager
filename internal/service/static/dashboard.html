@@ -1035,6 +1035,12 @@
         function showCreateModal() {
             document.getElementById('createModal').classList.add('show');
             document.getElementById('createForm').reset();
+            // 重置创建按钮状态，确保按钮可用
+            const createBtn = document.getElementById('createBtn');
+            if (createBtn) {
+                createBtn.disabled = false;
+                createBtn.textContent = '创建';
+            }
         }
 
         // 关闭创建模态对话框
@@ -1336,6 +1342,10 @@
                 progressFinalStatus = 'error';
                 enableProgressConfirm();
                 console.error('创建实例失败:', error);
+            } finally {
+                // 无论成功还是失败，都重置创建按钮状态
+                createBtn.disabled = false;
+                createBtn.textContent = '创建';
             }
         }
 
